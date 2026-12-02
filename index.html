@@ -196,8 +196,10 @@ async function API(req) {
     const x = await fetch(EXEC_URL, { method: 'POST', credentials: 'omit',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(Object.assign({}, req, { key: S.key })) });
-    r = await x.json();
-  } catch (e) { throw { err: '연결 오류' }; }
+    const t = await x.text();
+    try { r = JSON.parse(t); }
+    catch (e2) { throw { err: '서버 응답 이상 (HTTP ' + x.status + '): ' + t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) }; }
+  } catch (e) { if (e && e.err) throw e; throw { err: '연결 오류: ' + ((e && e.message) || e) }; }
   if (r && r.ok) return r;
   throw (r || { err: '오류' });
 }
@@ -484,6 +486,6 @@ function render() {
 let lastWide = wideScreen();
 window.addEventListener('resize', () => { const w = wideScreen(); if (w !== lastWide && S.doc) { lastWide = w; render(); } });
 
-init().catch(() => { $('#app').innerHTML = `<div class="warn">페이지를 시작하지 못했어요. 새로고침해 주세요.</div>`; });
+init().catch(e => { $('#app').innerHTML = `<div class="warn">페이지를 시작하지 못했어요. 새로고침해 주세요.<br><small>오류 내용: ${esc((e && (e.err || e.message)) || e)}</small></div>`; });
 </script>
 </body></html>
